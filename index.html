@@ -83,6 +83,8 @@
     margin-top: 4px;
     overflow-wrap: anywhere;
   }
+  h2 { font-size: 1.1rem; font-weight: 700; margin: 0 0 12px; }
+  h2.gap { margin-top: 36px; }
   dl { margin: 0; border-top: 1.5px solid var(--line); }
   .row {
     display: flex;
@@ -115,6 +117,8 @@
     </label>
   </div>
 
+  <h2>With your accelerators</h2>
+
   <section class="readout" aria-live="polite">
     <div class="k">Time per cycle</div>
     <div class="v" id="time">—</div>
@@ -125,6 +129,13 @@
     <div class="row"><dt>Total seconds</dt><dd id="secs">—</dd></div>
     <div class="row"><dt>Power required</dt><dd id="req">—</dd></div>
     <div class="row"><dt>Power balance</dt><dd id="bal">—</dd></div>
+  </dl>
+
+  <h2 class="gap">Maximum for your power</h2>
+
+  <dl>
+    <div class="row"><dt>Max accelerators</dt><dd id="max">—</dd></div>
+    <div class="row"><dt>Cycle time at max</dt><dd id="maxtime">—</dd></div>
   </dl>
 
   <p class="note">Typical Minecraft game ticking rate is 20 ticks per second, this can differ in game and change results.</p>
@@ -154,6 +165,11 @@
     const src = parseFloat($("src").value);
     const bal = $("bal");
     bal.className = "";
+
+    // Max accelerators the supplied power can run (24 MWt each)
+    const maxAcc = src >= 0 ? Math.floor(src / 24) : NaN;
+    $("max").textContent = isNaN(maxAcc) ? "—" : fmt(maxAcc, 0);
+    $("maxtime").textContent = maxAcc >= 1 ? hms(CYCLE / (maxAcc * 24) / 20) : "—";
 
     if (!(acc > 0)) {
       ["time", "ticks", "secs", "req", "bal"].forEach(id => $(id).textContent = "—");
