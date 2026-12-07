@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S.O.L.A.R.O.S. Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #e8edf2;
+    --panel: #f7f9fb;
+    --ink: #14213d;
+    --muted: #55627a;
+    --line: #b9c4d3;
+    --sun: #f2a900;
+    --sun-ink: #14213d;
+    --ok: #1d7a4d;
+    --bad: #b3261e;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101827;
+      --panel: #18223a;
+      --ink: #e8edf5;
+      --muted: #97a3bb;
+      --line: #34425f;
+      --sun: #ffc233;
+      --sun-ink: #101827;
+      --ok: #5fd39a;
+      --bad: #ff8a80;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 48px 20px 24px;
+  }
+  main { width: 100%; max-width: 520px; flex: 1; }
+  h1 {
+    font-size: clamp(1.7rem, 6vw, 2.3rem);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    margin: 0 0 28px;
+  }
+  .inputs { display: grid; gap: 16px; margin-bottom: 28px; }
+  label { display: grid; gap: 6px; font-weight: 500; }
+  input {
+    font: inherit;
+    font-size: 1.2rem;
+    padding: 12px 14px;
+    color: var(--ink);
+    background: var(--panel);
+    border: 1.5px solid var(--line);
+    border-radius: 6px;
+    width: 100%;
+  }
+  input:focus-visible { outline: 3px solid var(--sun); outline-offset: 1px; border-color: var(--ink); }
+  .hint { font-size: 0.85rem; color: var(--muted); font-weight: 400; }
+  .readout {
+    background: var(--sun);
+    color: var(--sun-ink);
+    border-radius: 6px;
+    padding: 22px 22px 20px;
+    margin-bottom: 16px;
+  }
+  .readout .k { font-weight: 500; font-size: 0.95rem; }
+  .readout .v {
+    font-size: clamp(2rem, 9vw, 3rem);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+    margin-top: 4px;
+    overflow-wrap: anywhere;
+  }
+  dl { margin: 0; border-top: 1.5px solid var(--line); }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1.5px solid var(--line);
+  }
+  dt { color: var(--muted); }
+  dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+  .note { font-size: 0.85rem; color: var(--muted); margin: 16px 0 0; line-height: 1.5; }
+  footer { width: 100%; max-width: 520px; margin-top: 40px; font-size: 0.8rem; color: var(--muted); text-align: center; }
+  .ok { color: var(--ok); }
+  .bad { color: var(--bad); }
+</style>
+</head>
+<body>
+<main>
+  <h1>S.O.L.A.R.O.S. Calculator</h1>
+
+  <div class="inputs">
+    <label>
+      Accelerator amount
+      <input id="acc" type="number" inputmode="decimal" min="1" step="any" placeholder="e.g. 100">
+    </label>
+    <label>
+      Power source
+      <input id="src" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 3000">
+      <span class="hint">Power you can supply, in MWt</span>
+    </label>
+  </div>
+
+  <section class="readout" aria-live="polite">
+    <div class="k">Time per cycle</div>
+    <div class="v" id="time">—</div>
+  </section>
+
+  <dl>
+    <div class="row"><dt>Game ticks per cycle</dt><dd id="ticks">—</dd></div>
+    <div class="row"><dt>Total seconds</dt><dd id="secs">—</dd></div>
+    <div class="row"><dt>Power required</dt><dd id="req">—</dd></div>
+    <div class="row"><dt>Power balance</dt><dd id="bal">—</dd></div>
+  </dl>
+
+  <p class="note">Typical Minecraft game ticking rate is 20 ticks per second, this can differ in game and change results.</p>
+</main>
+<footer>SaxCorp All Rights Reserved, 2026, with the help of Claude.</footer>
+
+<script>
+  const CYCLE = 24072474;
+  const $ = id => document.getElementById(id);
+  const fmt = (n, d = 2) => n.toLocaleString("en-US", { maximumFractionDigits: d });
+
+  function split(total) {
+    const t = Math.round(total * 100) / 100;       // round to 0.01 s
+    const h = Math.floor(t / 3600);
+    const m = Math.floor((t % 3600) / 60);
+    const s = Math.round((t - h * 3600 - m * 60) * 100) / 100;
+    return { h, m, s };
+  }
+
+  function hms(total) {
+    const { h, m, s } = split(total);
+    return `${fmt(h, 0)}h ${m}m ${fmt(s, 2)}s`;
+  }
+
+  function update() {
+    const acc = parseFloat($("acc").value);
+    const src = parseFloat($("src").value);
+    const bal = $("bal");
+    bal.className = "";
+
+    if (!(acc > 0)) {
+      ["time", "ticks", "secs", "req", "bal"].forEach(id => $(id).textContent = "—");
+      return;
+    }
+
+    const req = acc * 24;                 // MWt
+    const ticks = CYCLE / req;            // game ticks per cycle
+    const secs = ticks / 20;              // 20 ticks = 1 second
+
+    $("time").textContent = hms(secs);
+    $("ticks").textContent = fmt(ticks) + " Ticks";
+    $("secs").textContent = fmt(secs) + " Seconds";
+    $("req").textContent = fmt(req) + " MWt";
+
+    if (isNaN(src)) {
+      bal.textContent = "—";
+    } else if (src >= req) {
+      bal.textContent = "+" + fmt(src - req) + " MWt";
+      bal.className = "ok";
+    } else {
+      bal.textContent = "−" + fmt(req - src) + " MWt short";
+      bal.className = "bad";
+    }
+  }
+
+  $("acc").addEventListener("input", update);
+  $("src").addEventListener("input", update);
+</script>
+</body>
+</html>
